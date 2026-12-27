@@ -1,0 +1,63 @@
+{% if level == 'chua-doc' %}
+<h2 id="chi-tiet">Vì sao chưa đọc trọn vẹn?</h2>
+<p>Các {{ vat }} này <b>chưa được coi là sạch</b>. Bấm một {{ vat }} bên trái để xem cách xử lý{{ ' và mở thư mục chứa nó' if scan.kind == 'folder' }}.</p>
+<div class="cuon" tabindex="0" role="region" aria-labelledby="chi-tiet">
+<table>
+  <thead><tr><th scope="col">Lý do</th><th scope="col" class="so">Số {{ vat }}</th><th scope="col">Nên làm gì</th></tr></thead>
+  <tbody>
+  {% for r, n in o.reasons %}<tr><th scope="row">{{ LY_DO[r][0] }}</th><td class="so">{{ n|so }}</td><td>{{ LY_DO[r][1] }}</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% elif level == 'bo' %}
+<h2 id="chi-tiet">Vì sao các {{ vat }} này bị loại?</h2>
+<p>Mọi phát hiện trong các {{ vat }} này đã được bạn đánh dấu nhận nhầm, nên chúng không tính điểm và không vào báo cáo. Bấm một {{ vat }} bên trái để xem lại hoặc khôi phục.</p>
+{% else %}
+<h2 id="chi-tiet">Tổng quan</h2>
+{% if o.risky %}<p>Bấm một {{ vat }} bên trái để xem từng vị trí. {{ vat|capitalize }} ở trên cùng là {{ vat }} rủi ro nhất.</p>{% endif %}
+{% if chua %}<p class="bao">Còn {{ chua|so }} {{ vat }} chưa đọc trọn vẹn nên chưa thể coi là sạch. <a href="{{ noi(level='chua-doc', kind='', page=1) }}">Xem danh sách</a></p>{% endif %}
+{% if o.images %}<p class="bao">Có {{ o.images|so }} ảnh trong {{ o.image_files|so }} file mà phần mềm không đọc được chữ. Hãy mở các file đó xem bằng mắt.</p>{% endif %}
+{% if scan.kind == 'db' %}<p class="bao">Danh sách chỉ gồm những bảng mà tài khoản bạn nhập được quyền xem. View không được đọc. Nhờ người quản trị xác nhận là đã đủ bảng.</p>{% endif %}
+
+{% if scan.kind == 'may' %}
+{% set hong = may|rejectattr('started')|list %}
+{% if hong %}<p class="bao">Có {{ hong|length|so }} file kết quả không đọc được, nên máy đó <b>chưa có trong bảng này</b>: {% for m in hong %}{{ m.may }}{{ ', ' if not loop.last }}{% endfor %}. Hãy chạy lại lịch quét trên máy đó và kiểm tra hai máy dùng cùng phiên bản phần mềm.</p>{% endif %}
+<h3 id="cac-may">Các máy đã gộp</h3>
+<div class="cuon" tabindex="0" role="region" aria-labelledby="cac-may">
+<table aria-labelledby="cac-may">
+  <thead><tr><th scope="col">Máy và thư mục</th><th scope="col">Quét lúc</th><th scope="col" class="so">File rủi ro cao</th><th scope="col" class="so">Chưa đọc trọn vẹn</th><th scope="col" class="so">Tổng số file</th></tr></thead>
+  <tbody>
+  {% for m in may if m.started %}<tr><th scope="row">{{ m.may }}<br><span class="phu ten-file">{{ m.root }}</span></th><td>{{ m.started|ngay }}</td><td class="so">{{ m.cao|so }}</td><td class="so">{{ m.chua|so }}</td><td class="so">{{ m.files|so }}</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="phu">Máy không có trong bảng là máy chưa gửi kết quả, không phải máy sạch. Máy có ngày quét cũ thì lịch quét ở đó có thể đã ngừng chạy.</p>
+{% endif %}
+
+<h3 id="phan-bo">Phân bố theo loại</h3>
+<table class="phan-bo" aria-labelledby="phan-bo">
+  <thead><tr><th scope="col">Loại dữ liệu</th><th scope="col" colspan="2">Số phát hiện</th><th scope="col" class="so">Số {{ vat }}</th></tr></thead>
+  <tbody>
+  {% set lon = [1, hang[0][1]]|max %}
+  {% for k, n, so_file in hang %}
+  <tr>
+    <th scope="row"><a href="{{ noi(kind=k, page=1) }}">{{ LOAI[k] }}</a></th>
+    <td class="cot"><svg aria-hidden="true"><title>{{ LOAI[k] }}: {{ n|so }} phát hiện trong {{ so_file|so }} {{ vat }}</title>{% if n %}<rect width="{{ [1, 100 * n / lon]|max|round(1) }}%" height="14" rx="3"/>{% endif %}</svg></td>
+    <td class="so">{{ n|so }}</td>
+    <td class="so">{{ so_file|so }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="phu">Một phát hiện là {{ 'một ô trong bảng' if scan.kind == 'db' else 'một chỗ trong file' }}. Cùng một số nằm ở ba chỗ là ba phát hiện.</p>
+
+<h3 id="cach-tinh">Cách tính điểm rủi ro</h3>
+<p>Điểm của {{ vat }} = tổng (<b>trọng số loại</b> × <b>hệ số số lượng</b>) × <b>hệ số nhiều loại</b>, tối đa 100.</p>
+<dl class="cong-thuc">
+  <dt>Trọng số loại</dt><dd>{% for ten, h in CT.trong_so %}<span>{{ ten }} <b>{{ h }}</b></span>{% endfor %}</dd>
+  <dt>Số giá trị khác nhau</dt><dd>{% for ten, h in CT.so_luong %}<span>{{ ten }} <b>×{{ h|so }}</b></span>{% endfor %}</dd>
+  <dt>Số loại trong {{ vat }}</dt><dd>{% for ten, h in CT.nhieu_loai %}<span>{{ ten }} <b>×{{ h|so }}</b></span>{% endfor %}</dd>
+  <dt>Mức rủi ro</dt><dd>{% for ten, h in CT.muc %}<span>{{ ten }} điểm <b>{{ h }}</b></span>{% endfor %}</dd>
+</dl>
+<p class="phu">Trọng số do phần mềm đặt để xếp thứ tự ưu tiên, không phải quy định pháp luật.</p>
+{% endif %}

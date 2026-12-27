@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% import 'chung.html' as c %}
+{% set cao, chua = o.levels.get('cao', 0), o.partial + o.skipped %}
+{% block title %}Kết quả quét{% endblock %}
+{% block lop %} class="rong"{% endblock %}
+{% block dinh %}
+<p class="noi-quet">{{ c.mot_dong(scan.root) }} <span class="phu">{{ 'Gộp' if scan.kind == 'may' else 'Quét' }} lúc {{ scan.started|ngay }}</span></p>
+<div class="lenh">
+  <a class="nut phu-nut" href="{{ {'db': '/db', 'may': '/may'}.get(scan.kind, '/') }}">{{ {'db': 'Quét database khác', 'may': 'Gộp lại'}.get(scan.kind, 'Quét thư mục khác') }}</a>
+  {% if cua_so %}<form method="post" action="/scan/{{ scan.id }}/luu">{{ c.csrf(csrf) }}<button class="nut">Lưu báo cáo PDF</button></form>
+  {% else %}<a class="nut" href="/scan/{{ scan.id }}/report.pdf">Tải báo cáo PDF</a>{% endif %}
+</div>
+{% endblock %}
+
+{% block main %}
+<div class="ket-luan">
+  <h1>{% if cao %}{{ cao|so }} {{ vat }} cần xử lý trước{% elif o.risky %}{{ o.risky|so }} {{ vat }} có dữ liệu cá nhân, không {{ vat }} nào rủi ro cao
+    {%- elif not o.files %}{{ 'Chưa có file nào trong kết quả gộp' if scan.kind == 'may' else 'Thư mục này không có file nào' }}{% elif chua %}Chưa thấy dữ liệu cá nhân, còn {{ chua|so }} {{ vat }} chưa đọc trọn vẹn{% else %}Không tìm thấy dữ liệu cá nhân{% endif %}</h1>
+  <p>Tổng cộng <b>{{ o.found|so }} phát hiện</b> trong {{ o.risky|so }} {{ vat }}. Đã đọc trọn vẹn {{ o.ok|so }} trên {{ o.files|so }} {{ vat }}.</p>
+  {% if da_luu %}
+  <form method="post" action="/bao-cao/mo" class="bao xong">{{ c.csrf(csrf) }}<b>Đã lưu báo cáo</b> {{ c.mot_dong(da_luu) }} <button class="nho">Mở báo cáo</button></form>
+  {% endif %}
+  {% if scan.kind == 'may' and scan.status != 'done' %}
+  <p class="bao">Việc gộp {{ 'đã bị hủy' if scan.status == 'cancelled' else 'bị gián đoạn' }} giữa chừng, nên còn máy chưa có trong kết quả dưới đây. Bấm <b>Gộp lại</b> để làm lại từ đầu.</p>
+  {% elif scan.status != 'done' %}
+  <p class="bao">Lần quét này {{ 'đã bị hủy' if scan.status == 'cancelled' else 'bị gián đoạn' }} giữa chừng.{% if scan.total > o.files %} Còn {{ (scan.total - o.files)|so }} trên {{ scan.total|so }} {{ vat }} chưa được quét.{% endif %} Kết quả dưới đây chỉ gồm phần đã quét.</p>
+  {% endif %}
+</div>
+
+<div class="ba-ngan{% if f %} mo-file{% endif %}">
+<nav class="ngan ben" aria-label="Lọc danh sách {{ vat }}">
+  {% macro chon(dia_chi, dang, chu, so, m=None) %}<li><a href="{{ dia_chi }}"{% if dang %} aria-current="true"{% endif %}><span>{% if m is not none %}{{ c.dau(m) }} {% endif %}{{ chu }}</span> <b>{{ so|so }}</b></a></li>{% endmacro %}
+  <h2>Mức rủi ro <small>số {{ vat }}</small></h2>
+  <ul>
+    {{ chon(noi(level='', page=1, file=0, p=1), not level, 'Mọi mức', o.risky) }}
+    {% for m, ten in MUC.items() %}{{ chon(noi(level=m, page=1, file=0, p=1), level == m, ten, o.levels.get(m, 0), m) }}{% endfor %}
+  </ul>
+  <h2>Loại dữ liệu <small>số phát hiện</small></h2>
+  <ul>
+    {% set muc_nay = level if level in MUC else '' %}
+    {{ chon(noi(kind='', level=muc_nay, page=1, p=1), not kind and level == muc_nay, 'Mọi loại', o.found) }}
+    {% for k, ten in LOAI.items() %}
+    {{ chon(noi(kind=k, level=muc_nay, page=1, p=1, file=f.id if f and k in loai|map(attribute='kind') else 0), kind == k, ten, o.kinds.get(k, (0, 0))[0]) }}
+    {% endfor %}
+  </ul>
+  {% if chua or o.hidden %}
+  <h2>Xem thêm <small>số {{ vat }}</small></h2>
+  <ul>
+    {% if chua %}{{ chon(noi(level='chua-doc', kind='', page=1, file=0, p=1), level == 'chua-doc', 'Chưa đọc trọn vẹn', chua) }}{% endif %}
+    {% if o.hidden %}{{ chon(noi(level='bo', kind='', page=1, file=0, p=1), level == 'bo', 'Đã loại hết', o.hidden) }}{% endif %}
+  </ul>
+  {% endif %}
+</nav>
+
+<section class="ngan ds" aria-labelledby="ten-ds" data-cuon="ds {{ scan.id }} {{ level }} {{ kind }} {{ page }}">
+  <h2 id="ten-ds">{{ tong|so }} {{ vat }} {{ {'': 'có ' ~ (kind|giua_cau if kind else 'dữ liệu cá nhân'), 'chua-doc': 'chưa đọc trọn vẹn', 'bo': 'đã loại hết'}.get(level, 'rủi ro ' ~ MUC.get(level, '')|lower) }}{% if kind and level in MUC %} có {{ kind|giua_cau }}{% endif %}</h2>
+  {% if files %}
+  <ul>
+    {% for x in files %}
+    <li><a href="{{ noi(file=x.id, p=1) }}#chi-tiet"{% if f and f.id == x.id %} aria-current="true"{% endif %}>
+      {% if x.score %}<span class="diem" title="Rủi ro {{ MUC[x.level]|lower }}, {{ x.score }}/100 điểm">{{ c.dau(x.level) }} {{ x.score }}</span>{% endif %}
+      {{ c.ten_file(x.path) }}
+      {% if x.score %}<span class="phu">{% for k in kinds[x.id] if k.n %}{{ VIET_TAT[k.kind] }}&nbsp;{{ k.n|so }}{{ ' · ' if not loop.last }}{% endfor %}</span>{% endif %}
+      {% if x.reason %}<span class="phu ly-do">{{ LY_DO[x.reason][0] }}</span>{% endif %}
+    </a></li>
+    {% endfor %}
+  </ul>
+  {{ c.lat_trang('Các trang của danh sách ' ~ vat, page, pages, noi(page=page - 1, file=0, p=1), noi(page=page + 1, file=0, p=1)) }}
+  {% elif kind or level %}<p>Không có {{ vat }} nào khớp bộ lọc. <a href="/scan/{{ scan.id }}">Bỏ lọc</a></p>
+  {% else %}<p>{{ 'Mọi phát hiện đã được đánh dấu nhận nhầm.' if o.hidden else 'Không có ' ~ vat ~ ' nào chứa dữ liệu cá nhân trong phần đã đọc được.' }}</p>{% endif %}
+</section>
+
+<section class="ngan ct" aria-labelledby="chi-tiet" data-cuon="ct {{ scan.id }} {{ level }} {{ kind }} {{ f.id if f }} {{ p }}">
+{% if f %}{% include 'chi_tiet.html' %}{% else %}{% include 'tong_quan.html' %}{% endif %}
+</section>
+</div>
+{% endblock %}

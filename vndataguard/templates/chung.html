@@ -1,0 +1,19 @@
+{% macro dau(m) %}<span class="dau {{ m or 'khong' }}" aria-hidden="true">{{ {'cao': '▲', 'tb': '◆', 'thap': '●'}.get(m, '○') }}</span>{% endmacro %}
+
+{% macro csrf(ma) %}<input type="hidden" name="csrf" value="{{ ma }}">{% endmacro %}
+
+{% macro ten_file(path) %}<span class="ten-file">{{ path|ten_file }}</span>{% if path|thu_muc %} <span class="thu-muc">{{ path|thu_muc }}</span>{% endif %}{% endmacro %}
+
+{# Đường dẫn trên một dòng: thiếu chỗ thì phần đầu rút gọn bằng dấu ba chấm, tên cuối cùng luôn còn thấy #}
+{% macro mot_dong(path) %}<span class="mot-dong" title="{{ path }}">{% if path|thu_muc %}<span>{{ path|thu_muc }}</span>{% endif %}<span>{{ '\\' if path|thu_muc }}{{ path|ten_file }}</span></span>{% endmacro %}
+
+{# truoc, sau: địa chỉ trang trước và trang sau, rỗng nếu không có #}
+{% macro lat_trang(nhan, trang, so_trang, truoc, sau) %}
+{% if so_trang > 1 %}
+<nav class="lat" aria-label="{{ nhan }}">
+  {% if trang > 1 %}<a href="{{ truoc }}">Trang trước</a>{% endif %}
+  <span>Trang {{ trang|so }} trên {{ so_trang|so }}</span>
+  {% if trang < so_trang %}<a href="{{ sau }}">Trang sau</a>{% endif %}
+</nav>
+{% endif %}
+{% endmacro %}

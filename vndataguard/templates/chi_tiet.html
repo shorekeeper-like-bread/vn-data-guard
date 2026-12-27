@@ -1,0 +1,66 @@
+<div class="dau-file">
+  <div>
+    <a href="{{ noi(file=0, p=1) }}">← Tổng quan</a>
+    <h2 id="chi-tiet" class="ten-file">{{ f.path|ten_file }}</h2>
+    {% if f.path|thu_muc %}<p class="phu ten-file">{{ {'db': 'Bảng của database', 'may': 'Trên máy'}.get(scan.kind, 'Trong thư mục') }} {{ f.path|thu_muc }}</p>{% endif %}
+  </div>
+  {% if scan.kind == 'folder' %}<form method="post" action="/file/{{ f.id }}/mo">{{ c.csrf(csrf) }}<button class="nho">Mở thư mục chứa file</button></form>{% endif %}
+</div>
+
+{% if f.reason %}<p class="bao"><b>{{ LY_DO[f.reason][0] }}.</b> {{ LY_DO[f.reason][1] }}</p>{% endif %}
+{% if f.images %}<p class="bao">File có {{ f.images|so }} ảnh mà phần mềm không đọc được chữ, hãy xem bằng mắt.</p>{% endif %}
+
+{% if not loai %}
+<p>{{ {'ok': 'Không tìm thấy dữ liệu cá nhân trong ' ~ vat ~ ' này.', 'partial': 'Không tìm thấy gì trong phần đã đọc được, nhưng chưa thể coi ' ~ vat ~ ' này là sạch.', 'skipped': 'Phần mềm chưa đọc được ' ~ vat ~ ' này nên không biết bên trong có dữ liệu cá nhân hay không.'}[f.status] }}</p>
+{% else %}
+{% if dong %}
+<p class="muc-file">{{ c.dau(f.level) }} <b>Rủi ro {{ MUC[f.level]|lower }}, {{ f.score }}/100 điểm</b></p>
+<details>
+  <summary>Vì sao được {{ f.score }} điểm?</summary>
+  <table class="phep-tinh">
+    <thead><tr><th scope="col">Loại</th><th scope="col" class="so">Giá trị khác nhau</th><th scope="col" class="so">Trọng số × hệ số</th><th scope="col" class="so">Điểm</th></tr></thead>
+    <tbody>
+    {% for ten, w, n, h, d in dong %}<tr><th scope="row">{{ ten }}</th><td class="so">{{ n|so }}</td><td class="so">{{ w }} × {{ h }}</td><td class="so">{{ d }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <p>Tổng {{ cong }} × {{ nhan|so }} ({{ vat }} có {{ dong|length }} loại) = {{ (cong * nhan)|so }}{% if cong * nhan > 100 %}, tính tối đa là 100{% elif cong * nhan != f.score %}, làm tròn thành {{ f.score }}{% endif %}.</p>
+</details>
+{% else %}<p class="muc-file">Mọi phát hiện trong {{ vat }} đã được đánh dấu nhận nhầm.</p>{% endif %}
+
+<h3 id="vi-tri">Vị trí phát hiện</h3>
+<p class="phu">Không phải dữ liệu cá nhân? Bấm <b>Nhận nhầm</b> để loại giá trị đó khỏi điểm và báo cáo. Chọn <b>Ở mọi {{ vat }}</b> nếu đó là hotline, mã số thuế hoặc tài khoản của chính công ty.{% if scan.kind == 'may' %} Mỗi máy có khóa riêng nên dấu này chỉ áp dụng cho các file của máy đó.{% endif %}</p>
+{% if loai|length > 1 %}
+<nav class="loc" aria-label="Lọc vị trí theo loại dữ liệu">
+  <a href="{{ noi(kind='', p=1) }}"{% if not kind %} aria-current="true"{% endif %}>Tất cả {{ dem|so }}</a>
+  {% for k in loai %}<a href="{{ noi(kind=k.kind, page=1, p=1) }}"{% if kind == k.kind %} aria-current="true"{% endif %}>{{ LOAI[k.kind] }} {{ k.total|so }}</a>{% endfor %}
+</nav>
+{% endif %}
+{% if dem > luu %}<p class="bao">{{ vat|capitalize }} có {{ dem|so }} vị trí, bảng dưới chỉ liệt kê {{ luu|so }} vị trí. Điểm rủi ro vẫn tính trên toàn bộ {{ vat }}.</p>{% endif %}
+<form method="post" action="/mark">
+{{ c.csrf(csrf) }}
+<table class="vi-tri" aria-labelledby="vi-tri">
+  <thead><tr><th scope="col">Vị trí</th><th scope="col">Giá trị đã che</th><th scope="col">Nhận nhầm?</th></tr></thead>
+  <tbody>
+  {% for x in ds %}
+  <tr{% if x.bo or x.id == dong_moi %} class="{{ 'da-bo' if x.bo }}{{ ' moi' if x.id == dong_moi }}"{% endif %}>
+    <th scope="row">{{ x.place }}</th>
+    <td><span class="ten-loai">{{ LOAI[x.kind] }}</span> <span class="che">{{ x.masked }}</span>
+      <span class="phu">Tin cậy {{ 'cao' if x.confidence >= 80 else 'trung bình' }} ({{ x.confidence }}/100): {{ x.why }}</span></td>
+    <td>
+      {% if x.bo %}
+      <button class="nho" name="undo" value="{{ x.id }}" aria-label="Khôi phục {{ x.masked }}, {{ x.place }}"{% if x.id == dong_moi %} autofocus{% endif %}>Khôi phục</button>
+      <span class="phu">Đã loại{{ ' ở mọi ' ~ vat if x.bo == 2 }}</span>
+      {% else %}
+      <button class="nho" name="file" value="{{ x.id }}" aria-label="Nhận nhầm {{ x.masked }}, {{ x.place }}"{% if x.id == dong_moi %} autofocus{% endif %}>Nhận nhầm</button>
+      <button class="nho" name="all" value="{{ x.id }}" aria-label="Ở mọi {{ vat }} {{ x.masked }}, {{ x.place }}">Ở mọi {{ vat }}</button>
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="3">{{ vat|capitalize }} này không có {{ kind|giua_cau }}. <a href="{{ noi(kind='', p=1) }}">Xem mọi loại</a></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</form>
+{{ c.lat_trang('Các trang của bảng vị trí', p, so_p, noi(p=p - 1) ~ '#vi-tri', noi(p=p + 1) ~ '#vi-tri') }}
+{% endif %}

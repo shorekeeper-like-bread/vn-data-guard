@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% import 'chung.html' as c %}
+{% set viec = 'gộp' if scan.kind == 'may' else 'quét' %}
+{% block title %}Đang {{ viec }}{% endblock %}
+{% block head %}<noscript><meta http-equiv="refresh" content="3"></noscript>{% endblock %}
+{% block main %}
+<h1 id="tieu-de">Đang {{ viec }}</h1>
+<p class="ten-file">{{ scan.root }}</p>
+<div class="the" data-status="/scan/{{ scan.id }}/status" data-vat="{{ vat }}">
+  <progress aria-labelledby="tieu-de"{% if dang.total %} max="{{ dang.total }}" value="{{ dang.done }}"{% endif %}></progress>
+  <p class="tien-do"><b data-dem>{% if dang.total %}{{ dang.done|so }} / {{ dang.total|so }} {{ vat }}{% else %}Đang liệt kê {{ vat }}{% endif %}</b>
+    <span data-thay>{{ dang.found|so }} phát hiện</span></p>
+  <p class="phu ten-file" data-file>{{ dang.current }}</p>
+  <p class="loi" role="alert" data-loi hidden>Mất liên lạc với phần mềm. Hãy đóng rồi mở lại VN Data Guard.</p>
+  <form method="post" action="/scan/{{ scan.id }}/cancel">
+    {{ c.csrf(csrf) }}
+    <button class="nut phu-nut"{% if dang.huy.is_set() %} disabled{% endif %}>Hủy {{ viec }}</button>
+  </form>
+</div>
+<p class="phu">Nếu hủy, kết quả của phần đã {{ viec }} được giữ lại.{% if not cua_so %} Bạn có thể đóng tab này, việc {{ viec }} vẫn tiếp tục.{% endif %}</p>
+{% endblock %}

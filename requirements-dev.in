@@ -1,0 +1,5 @@
+-c requirements.txt
+pytest
+httpx
+python-docx
+msoffcrypto-tool

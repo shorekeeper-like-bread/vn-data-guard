@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% import 'chung.html' as c %}
+{% block title %}Quét nhiều máy{% endblock %}
+{% block main %}
+<h1>Gộp kết quả của nhiều máy</h1>
+<p class="dan">Mỗi máy tự quét theo lịch và ghi kết quả đã che vào một thư mục chung. Bạn gộp các kết quả đó tại đây để xem một bảng và xuất một báo cáo.</p>
+
+{% if dang %}
+<p class="bao">Đang có một lần quét chạy. <a href="/scan/{{ dang.id }}">Xem tiến độ</a></p>
+{% else %}
+<form method="post" action="/may" class="the quet">
+  {{ c.csrf(csrf) }}
+  {% if cua_so %}
+  <button class="nut lon"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.7l2 2.5h8.3A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></svg>Chọn thư mục chung để gộp</button>
+  {% else %}
+  <label for="path">Đường dẫn thư mục chung</label>
+  <div class="hang">
+    <input type="text" id="path" name="path" value="{{ path }}" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"
+      aria-describedby="{% if loi %}loi {% endif %}goi-y"{% if loi %} aria-invalid="true" autofocus{% endif %}>
+    <button class="nut">Gộp kết quả</button>
+  </div>
+  {% endif %}
+  {% if loi %}<p id="loi" class="loi" role="alert">{{ loi }}</p>{% endif %}
+  <p id="goi-y" class="phu">Chọn thư mục chứa các file kết quả có đuôi .vdg. Phần mềm chỉ đọc, không xóa các file đó.</p>
+</form>
+{% endif %}
+
+<h2>Cài đặt lần đầu, dành cho IT</h2>
+<ol class="cac-buoc">
+  <li><b>Tạo một thư mục chung trong mạng công ty.</b> Các máy cần quyền ghi, chỉ người phụ trách cần quyền xem. Kết quả tuy đã che nhưng vẫn cho biết file nào, ở máy nào có dữ liệu nhạy cảm.</li>
+  <li><b>Chép thư mục phần mềm vào từng máy,</b> ví dụ <code>C:\VN Data Guard</code>.</li>
+  <li><b>Đặt lịch bằng Task Scheduler hoặc GPO,</b> mục Actions điền như sau:
+    <dl>
+      <dt>Program/script</dt><dd><code>"C:\VN Data Guard\VN Data Guard.exe"</code></dd>
+      <dt>Add arguments</dt><dd><code>--quet "D:\Tai lieu" --xuat "\\MAYCHU\VN Data Guard"</code></dd>
+    </dl>
+    Đổi <code>D:\Tai lieu</code> thành thư mục cần quét và phần sau <code>--xuat</code> thành thư mục chung. Đừng để dấu <code>\</code> ngay trước dấu ngoặc kép đóng.</li>
+</ol>
+<p class="phu">Phần mềm chạy ngầm, không hiện cửa sổ. Lịch chạy bằng tài khoản nào thì chỉ đọc được file mà tài khoản đó mở được. Mỗi thư mục cần quét là một lịch riêng. Máy tắt hoặc chưa đặt lịch sẽ không có trong bảng gộp, nên hãy so với danh sách máy của công ty.</p>
+{% endblock %}

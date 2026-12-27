@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% import 'chung.html' as c %}
+{% block title %}Quét thư mục{% endblock %}
+{% block main %}
+<h1>Tìm dữ liệu cá nhân trong tài liệu công ty</h1>
+<p class="dan">Chọn một thư mục. Phần mềm tìm số CCCD, số điện thoại, email, số tài khoản ngân hàng, mã số thuế, họ tên và địa chỉ, rồi chỉ ra file nào cần xử lý trước.</p>
+
+{% if mat_khoa %}<p class="bao">Khóa trên máy này không mở được bằng tài khoản Windows hiện tại nên phần mềm đã tạo khóa mới. Các dấu "nhận nhầm" cũ không áp dụng cho lần quét mới.</p>{% endif %}
+
+{% if dang %}
+<p class="bao">Đang có một lần quét chạy. <a href="/scan/{{ dang.id }}">Xem tiến độ</a></p>
+{% else %}
+<form method="post" action="/scan" class="the quet">
+  {{ c.csrf(csrf) }}
+  {% if cua_so %}
+  <button class="nut lon"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.7l2 2.5h8.3A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></svg>Chọn thư mục để quét</button>
+  {% else %}
+  <label for="path">Đường dẫn thư mục cần quét</label>
+  <div class="hang">
+    <input type="text" id="path" name="path" value="{{ path }}" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"
+      aria-describedby="{% if loi %}loi {% endif %}goi-y"{% if loi %} aria-invalid="true" autofocus{% endif %}>
+    <button class="nut">Bắt đầu quét</button>
+  </div>
+  {% endif %}
+  {% if loi %}<p id="loi" class="loi" role="alert">{{ loi }}</p>{% endif %}
+  <p id="goi-y" class="phu">{% if not cua_so %}Mở thư mục trong File Explorer, bấm vào thanh địa chỉ, nhấn Ctrl+C rồi dán vào đây. {% endif %}Đọc được file Word (.docx), Excel (.xlsx), PDF, .txt, .csv và ảnh .jpg, .png, kể cả bản scan, database SQLite (.db, .sqlite) và file trong thư mục con. Bản scan mất khoảng 1 đến 3 giây mỗi trang.</p>
+</form>
+{% endif %}
+
+<ul class="cam-ket">
+  <li><b>Chỉ đọc</b>Không sửa, di chuyển hay xóa file của bạn.</li>
+  <li><b>Chỉ lưu bản đã che</b>Ví dụ <span class="che">079*******56</span>. Số gốc không được ghi lại ở đâu.</li>
+  <li><b>Không cần Internet</b>Tài liệu và kết quả ở nguyên trên máy này.</li>
+</ul>
+
+{% if scans %}
+<h2 id="gan-day">Các lần quét gần đây</h2>
+<ul class="gan-day">
+  {% for s in scans %}
+  <li><a href="/scan/{{ s.id }}">
+    <span class="ten-file">{{ s.root }}</span>
+    <span class="phu">{{ s.started|ngay }} · {{ s.files|so }} {{ VAT[s.kind] }}{% if s.status != 'done' %} · {{ {'running': 'Đang quét', 'cancelled': 'Đã hủy giữa chừng', 'interrupted': 'Bị gián đoạn'}[s.status] }}{% endif %}</span>
+    <span class="ket">{% if s.cao %}{{ c.dau('cao') }} <b>{{ s.cao|so }}</b> {{ VAT[s.kind] }} rủi ro cao{% elif s.status != 'running' %}Không có {{ VAT[s.kind] }} rủi ro cao{% endif %}</span>
+  </a></li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

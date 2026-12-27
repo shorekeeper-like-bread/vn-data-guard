@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% import 'chung.html' as c %}
+{% block title %}Quét database{% endblock %}
+{% macro o_nhap(ten, nhan, goi_y='', kieu='text', them='') %}
+<div class="o-nhap{{ them }}">
+  <label for="{{ ten }}">{{ nhan }}</label>
+  <input type="{{ kieu }}" id="{{ ten }}" name="{{ ten }}" value="{{ nhap[ten] }}" autocapitalize="none" autocorrect="off" spellcheck="false" {{- caller() }}
+    {%- if goi_y or o_loi == ten %} aria-describedby="{% if o_loi == ten %}loi {% endif %}{% if goi_y %}goi-y-{{ ten }}{% endif %}"{% endif %}{% if o_loi == ten %} aria-invalid="true" autofocus{% endif %}>
+  {% if o_loi == ten %}<p id="loi" class="loi" role="alert">{{ loi }}</p>{% endif %}
+  {% if goi_y %}<p id="goi-y-{{ ten }}" class="phu">{{ goi_y }}</p>{% endif %}
+</div>
+{% endmacro %}
+{% block main %}
+<h1>Tìm dữ liệu cá nhân trong database</h1>
+<p class="dan">Nhập thông tin kết nối do người quản trị database cung cấp. Phần mềm chỉ đọc, rồi chỉ ra bảng nào và cột nào có dữ liệu cá nhân.</p>
+
+{% if dang %}
+<p class="bao">Đang có một lần quét chạy. <a href="/scan/{{ dang.id }}">Xem tiến độ</a></p>
+{% else %}
+<form method="post" action="/db" class="the quet ket-noi">
+  {{ c.csrf(csrf) }}
+  <fieldset>
+    <legend>Loại database</legend>
+    {% for ma, ten in may_chu.items() %}<label class="chon"><input type="radio" name="loai" value="{{ ma }}"{% if nhap.loai == ma %} checked{% endif %}>{{ ten }}</label>{% endfor %}
+  </fieldset>
+  <div class="hai-cot">
+    {% call o_nhap('may', 'Tên hoặc địa chỉ IP của máy chủ', 'Ví dụ 192.168.1.20. SQL Server có thể có thêm tên instance: MAYCHU\\SQLEXPRESS') %} required autocomplete="off"{% endcall %}
+    {% call o_nhap('cong', 'Cổng', 'Để trống nếu không đổi') %} inputmode="numeric" maxlength="5" autocomplete="off"{% endcall %}
+  </div>
+  {% call o_nhap('ten', 'Tên database') %} required autocomplete="off"{% endcall %}
+  <label class="chon chi-mssql"><input type="checkbox" name="win" value="1"{% if nhap.win %} checked{% endif %}>Dùng tài khoản Windows đang đăng nhập máy này</label>
+  <div class="hai-cot deu tai-khoan">
+    {% call o_nhap('tk', 'Tên đăng nhập') %} autocomplete="username"{% endcall %}
+    {% call o_nhap('mk', 'Mật khẩu', kieu='password') %} autocomplete="current-password"{% endcall %}
+  </div>
+  {% if loi and not o_loi %}<p id="loi" class="loi" role="alert">{{ loi }}</p>{% endif %}
+  <div class="nut-hang"><button class="nut" data-cho="Đang kết nối, có thể mất vài chục giây…">Kết nối và quét</button><span role="status"></span></div>
+</form>
+<p class="phu">Nên xin một tài khoản chỉ có quyền đọc. Mật khẩu không được lưu lại, lần quét sau bạn nhập lại.</p>
+{% endif %}
+
+<ul class="cam-ket">
+  <li><b>Chỉ đọc</b>Chỉ gửi lệnh SELECT, không sửa hay xóa dữ liệu.</li>
+  <li><b>Chỉ nối tới máy bạn nhập</b>Không gửi gì đi nơi khác, chỉ lưu giá trị đã che.</li>
+  <li><b>Đọc tối đa {{ toi_da|so }} dòng mỗi bảng</b>Bảng dài hơn được ghi rõ là chưa đọc hết. View không được đọc.</li>
+</ul>
+<p class="phu">Database SQLite là một file (.db, .sqlite) nên quét ở mục <a href="/">Quét thư mục</a>.</p>
+{% endblock %}

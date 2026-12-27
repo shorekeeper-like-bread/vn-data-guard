@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% import 'chung.html' as c %}
+{% block title %}Che chữ để hỏi AI{% endblock %}
+{% macro o_chu(id, chu, loi, goi_y='') %}<textarea id="{{ id }}" name="chu" required autocomplete="off" autocapitalize="none" spellcheck="false"{% if goi_y %} placeholder="{{ goi_y }}"{% endif %}{% if loi %} aria-invalid="true" aria-describedby="loi-{{ id }}"{% endif %}>
+{{ chu }}</textarea>
+{% if loi %}<p id="loi-{{ id }}" class="loi" role="alert">{{ loi }}</p>{% endif %}{% endmacro %}
+{% macro o_doan(chu) %}<form method="post" action="/che/doan"{% if not goc %} class="the"{% endif %}>
+  {{ c.csrf(csrf) }}
+  <label for="doan">Đoạn gốc</label>
+  {{ o_chu('doan', chu, loi.doan, 'Dán email, danh sách khách hàng, hợp đồng... vào đây') }}
+  <button class="nut">{{ 'Che lại đoạn này' if goc else 'Che thông tin' }}</button>
+</form>{% endmacro %}
+{% block main %}
+<div class="che-chu">
+<h1>Che thông tin trước khi hỏi AI</h1>
+<p class="dan">Phần mềm thay họ tên, số CCCD, số điện thoại... bằng mã như [TEN_1]. Bạn chép đoạn đã che sang ChatGPT hoặc Gemini, rồi dán câu trả lời về đây để đổi mã thành chữ gốc.</p>
+
+{% if not goc %}
+{{ o_doan(moi) }}
+<p class="phu">Phần mềm không tự gửi gì cho AI. Đoạn bạn dán chỉ nằm trong bộ nhớ, đóng phần mềm là mất.</p>
+{% else %}
+<section class="the">
+  <h2 id="da-che">1. Đoạn đã che</h2>
+  <p class="bao">{% if bang %}<b>Hãy đọc lại trước khi chép.</b> Phần mềm có thể bỏ sót, nhất là tên người nằm giữa câu.{% else %}<b>Không tìm thấy gì để che.</b> Phần mềm có thể bỏ sót, hãy tự đọc lại đoạn này trước khi chép.{% endif %}</p>
+  <pre class="van-ban" id="chu-da-che" tabindex="0" aria-labelledby="da-che">
+{% for chu, la_ma in manh %}{% if la_ma %}<mark>{{ chu }}</mark>{% else %}{{ chu }}{% endif %}{% endfor %}</pre>
+  <div class="nut-hang"><button type="button" class="nut" data-chep="chu-da-che">Chép đoạn đã che</button><span role="status"></span></div>
+
+  <form method="post" action="/che/them" class="them">
+    {{ c.csrf(csrf) }}
+    <label for="them">Còn chữ nào cần che nữa?</label>
+    <div class="hang">
+      <input type="text" id="them" name="chu" value="{{ them }}" required maxlength="200" autocomplete="off" spellcheck="false" placeholder="Ví dụ tên dự án, tên khách hàng"{% if loi.them %} aria-invalid="true" aria-describedby="loi-them" autofocus{% endif %}>
+      <button class="nut phu-nut">Che thêm</button>
+    </div>
+    {% if loi.them %}<p id="loi-them" class="loi" role="alert">{{ loi.them }}</p>{% endif %}
+  </form>
+
+  {% if bang or de_nguyen %}
+  <h3 id="doi-chieu">Đã che {{ bang|length|so }} thông tin</h3>
+  <form method="post" action="/che/bo" class="cuon">
+    {{ c.csrf(csrf) }}
+    <table class="doi-chieu">
+      <thead><tr><th scope="col">Mã</th><th scope="col">Chữ gốc</th><th scope="col">Loại</th><td></td></tr></thead>
+      <tbody>
+      {% for ten, cac in bang[:200] %}
+      <tr>
+        <td>{% for ma in cac %}<div>[{{ ma }}]</div>{% endfor %}</td>
+        <td>{% for goc in cac.values() %}<div>{{ goc }}</div>{% endfor %}</td>
+        <td>{{ ten }}</td>
+        <td><button class="nho" name="chu" value="{{ cac|first }}" aria-label="Đừng che {{ cac.values()|first }}">Đừng che</button></td>
+      </tr>
+      {% endfor %}
+      {% for ma, chu in de_nguyen.items() %}
+      <tr class="da-bo">
+        <td>Để nguyên</td><td>{{ chu }}</td><td></td>
+        <td><button class="nho" formaction="/che/lai" name="chu" value="{{ ma }}" aria-label="Che lại {{ chu }}">Che lại</button></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </form>
+  {% if bang|length > 200 %}<p class="phu">Bảng chỉ hiện 200 thông tin đầu, các thông tin còn lại vẫn được che.</p>{% endif %}
+  {% endif %}
+
+  <details{% if loi.doan %} open{% endif %}>
+    <summary>Sửa hoặc thay đoạn gốc</summary>
+    {{ o_doan(moi or goc) }}
+  </details>
+</section>
+
+<section class="the">
+  <h2 id="tra-loi">2. Câu trả lời của AI</h2>
+  <form method="post" action="/che/tra-loi">
+    {{ c.csrf(csrf) }}
+    <label for="cau">Dán câu trả lời vào đây, giữ nguyên các mã trong ngoặc vuông</label>
+    {{ o_chu('cau', tra_loi, loi['tra-loi']) }}
+    <button class="nut">Đổi mã về chữ gốc</button>
+  </form>
+  {% if tra_loi %}
+  <h3 id="nhan-tra">Câu trả lời với chữ gốc</h3>
+  {% if la %}<p class="bao">Có mã không khớp với đoạn nào đã che nên được giữ nguyên: {{ la[:10]|join(', ') }}{{ ' và mã khác' if la|length > 10 }}.</p>{% endif %}
+  <pre class="van-ban" id="chu-tra" tabindex="0" aria-labelledby="nhan-tra">
+{{ tra }}</pre>
+  <div class="nut-hang"><button type="button" class="nut" data-chep="chu-tra">Chép câu trả lời</button><span role="status"></span></div>
+  <p class="phu them">Đoạn này có thông tin thật. Đừng dán ngược lại cho AI.</p>
+  {% endif %}
+</section>
+
+<form method="post" action="/che/xoa" class="nut-hang">
+  {{ c.csrf(csrf) }}
+  <button class="nut phu-nut">Xóa hết, làm việc khác</button>
+  <span class="phu">Xóa xong thì các mã cũ không đổi về chữ gốc được nữa. Đóng phần mềm cũng vậy.</span>
+</form>
+{% endif %}
+</div>
+{% endblock %}

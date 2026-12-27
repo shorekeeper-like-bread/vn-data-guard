@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} · VN Data Guard</title>
+<link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/app.js" defer></script>
+{% block head %}{% endblock %}
+</head>
+<body{% block lop %}{% endblock %}>
+<header class="dinh">
+  <a class="hieu" href="/"><img src="/static/icon.svg" alt="" width="28" height="28">VN Data Guard</a>
+  {% block dinh %}<nav class="muc-luc" aria-label="Chức năng">
+    <a href="/"{% if request.url.path == '/' %} aria-current="page"{% endif %}>Quét thư mục</a>
+    <a href="/db"{% if request.url.path == '/db' %} aria-current="page"{% endif %}>Quét database</a>
+    <a href="/may"{% if request.url.path == '/may' %} aria-current="page"{% endif %}>Nhiều máy</a>
+    <a href="/che"{% if request.url.path.startswith('/che') %} aria-current="page"{% endif %}>Che chữ để hỏi AI</a>
+  </nav>
+  <p class="phu">Chỉ chạy trên máy này, không gửi dữ liệu ra ngoài</p>{% endblock %}
+</header>
+<main>
+{% block main %}{% endblock %}
+</main>
+<footer>Công cụ hỗ trợ rà soát, có thể bỏ sót hoặc nhận nhầm. Kết quả không khẳng định doanh nghiệp đã tuân thủ pháp luật.</footer>
+</body>
+</html>

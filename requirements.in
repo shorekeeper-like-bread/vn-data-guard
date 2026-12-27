@@ -1,0 +1,12 @@
+jinja2
+openpyxl
+pg8000
+pillow
+pymysql
+pyodbc
+pypdfium2
+python-multipart
+reportlab
+starlette
+tesserocr
+uvicorn
