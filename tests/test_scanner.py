@@ -86,7 +86,7 @@ def treo(conn, key):
 
 def cham(conn, key):
     conn.recv()
-    for _ in range(4):  # file scan dài: lâu hơn hạn cứng nhưng vẫn báo nhịp sau mỗi ảnh
+    for _ in range(12):  # file scan dài: lâu hơn hạn cứng nhưng vẫn báo nhịp sau mỗi ảnh
         time.sleep(1)
         conn.send_bytes(b'')
     conn.send_bytes(b'{"status": "ok"}')
@@ -94,7 +94,7 @@ def cham(conn, key):
 
 
 def test_file_dai_nhung_van_bao_nhip(monkeypatch):
-    monkeypatch.setattr(scanner, 'FILE_SECONDS', -8)
+    monkeypatch.setattr(scanner, 'FILE_SECONDS', -2)  # hạn 8 giây: máy bận thì riêng mở tiến trình con đã mất hơn 2 giây
     con = scanner.Child(KEY, cham)
     assert con.run('x', 'x', '', threading.Event()) == {'status': 'ok'}
     con.close()
