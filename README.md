@@ -43,7 +43,7 @@ libraries, then the browser opens the local page.
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --require-hashes -r requirements-dev.txt -r requirements-app.txt
+.\.venv\Scripts\python.exe -m pip install --require-hashes -r requirements.txt -r requirements-dev.txt -r requirements-app.txt
 .\.venv\Scripts\python.exe testdata\generate.py --seed 2026 --out testdata\out\dev
 .\.venv\Scripts\python.exe testdata\evaluate.py testdata\out\dev
 .\.venv\Scripts\python.exe -m pytest -q

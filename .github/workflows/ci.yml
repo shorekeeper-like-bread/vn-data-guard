@@ -19,6 +19,6 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements*.txt
-      - run: python -m pip install --require-hashes -r requirements-dev.txt -r requirements-app.txt
+      - run: python -m pip install --require-hashes -r requirements.txt -r requirements-dev.txt -r requirements-app.txt
       - run: python testdata/generate.py --seed 2026 --out testdata/out/dev
       - run: python -m pytest -q
