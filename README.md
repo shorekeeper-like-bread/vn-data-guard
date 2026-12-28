@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/shorekeeper-like-bread/vn-data-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/shorekeeper-like-bread/vn-data-guard/actions/workflows/ci.yml)
 
-[Hướng dẫn tiếng Việt](README.vi.md)
+Full instructions: [USER_GUIDE.md](USER_GUIDE.md)
 
 A Windows tool that finds Vietnamese personal data in a company's documents and databases, ranks the files by risk and
 writes a PDF report. It runs on the computer it scans: during a scan nothing is sent to the Internet.
