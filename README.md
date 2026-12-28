@@ -1,5 +1,6 @@
 # VN Data Guard
 
+[![CI](https://github.com/shorekeeper-like-bread/vn-data-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/shorekeeper-like-bread/vn-data-guard/actions/workflows/ci.yml)
 
 [Hướng dẫn tiếng Việt](README.vi.md)
 
