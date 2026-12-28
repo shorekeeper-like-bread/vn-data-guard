@@ -21,4 +21,5 @@ jobs:
           cache-dependency-path: requirements*.txt
       - run: python -m pip install --require-hashes -r requirements.txt -r requirements-dev.txt -r requirements-app.txt
       - run: python testdata/generate.py --seed 2026 --out testdata/out/dev
-      - run: python -m pytest -q
+      # The deselected test opens a real WebView2 window, which cannot start on the hosted runner. Run it locally.
+      - run: python -m pytest -q --deselect tests/test_cua_so.py::test_cua_so_that_chi_noi_chuyen_voi_may_nay
