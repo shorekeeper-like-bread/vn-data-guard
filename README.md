@@ -63,4 +63,6 @@ python -m venv .venv
 - It does not read .doc, .xls, archives or handwriting. Files it could not read completely are listed separately.
 - It does not look for passports, 9-digit ID cards, social insurance numbers or dates of birth.
 
-Third-party licenses: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+## License
+
+[Apache License 2.0](LICENSE). Bundled components keep their own licenses: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
